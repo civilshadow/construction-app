@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="공사관리">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#009688">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <title>공사관리</title>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif;
+            background-color: #f5f6fa;
+            color: #333;
+            font-size: 16px;
+        }
+
+        .page {
+            height: 100%;
+            display: none;
+            flex-direction: column;
+        }
+
+        .page.active {
+            display: flex;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #009688, #00796b);
+            color: white;
+            padding: 12px 16px;
+            padding-top: calc(12px + env(safe-area-inset-top, 0px));
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+            flex-shrink: 0;
+            min-height: 56px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .back-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            padding: 8px;
+            margin-left: -8px;
+            margin-right: 4px;
+            cursor: pointer;
+        }
+
+        .header-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-left: 12px;
+        }
+
+        .scroll-container {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 12px;
+            padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn {
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-primary { background: #009688; color: white; }
+        .btn-secondary { background: #e0e0e0; color: #333; }
+        .btn-danger { background: #f44336; color: white; }
+        .btn-small { padding: 6px 12px; font-size: 13px; }
+
+        .btn-icon {
+            background: transparent;
+            border: none;
+            padding: 8px;
+            font-size: 18px;
+            cursor: pointer;
+            border-radius: 8px;
+        }
+
+        /* 프로젝트 리스트 */
+        .project-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            margin: 0 -16px;
+            padding-left: 16px;
+            padding-right: 16px;
+        }
+
+        .project-item:active { background: #f8f8f8; }
+        .project-item:last-child { border-bottom: none; }
+
+        .project-info { flex: 1; min-width: 0; }
+        .project-info h3 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+        .project-info p { font-size: 13px; color: #888; }
+        .project-actions { display: flex; margin-left: 8px; }
+
+        /* 날짜 네비게이션 */
+        .date-nav {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .date-text {
+            font-size: 18px;
+            font-weight: 700;
+            min-width: 130px;
+            text-align: center;
+        }
+
+        .nav-btn {
+            background: #e0e0e0;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .info-section {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #eee;
+        }
+
+        .info-row {
+            font-size: 14px;
+            margin-bottom: 6px;
+            color: #666;
+        }
+
+        .info-row strong { color: #333; }
+
+        /* 날씨 */
+        .weather-section { margin-top: 16px; }
+        .weather-label { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+        .weather-selector { display: flex; gap: 8px; }
+
+        .weather-btn {
+            flex: 1;
+            padding: 12px 8px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 12px;
+            font-size: 14px;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .weather-btn.active {
+            border-color: #009688;
+            background: #e0f2f1;
+            color: #009688;
+            font-weight: 600;
+        }
+
+        /* 집계 테이블 */
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+            font-size: 14px;
+        }
+
+        .summary-table th {
+            background: linear-gradient(135deg, #e3f2fd, #e0f2f1);
+            padding: 10px 8px;
+            text-align: center;
+            font-weight: 600;
+            color: #009688;
+            border-bottom: 2px solid #009688;
+        }
+
+        .summary-table th:first-child {
+            text-align: left;
+            border-radius: 8px 0 0 0;
+        }
+
+        .summary-table th:last-child {
+            border-radius: 0 8px 0 0;
+        }
+
+        .summary-table td {
+            padding: 10px 8px;
+            text-align: center;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .summary-table td:first-child {
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .summary-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .summary-table .total-row {
+            background: #f5f5f5;
+            font-weight: 700;
+        }
+
+        .summary-table .total-row td {
+            border-top: 2px solid #ddd;
+            color: #009688;
+        }
+
+        .summary-table .actions {
+            white-space: nowrap;
+        }
+
+        /* 오늘 입력 항목 표시 */
+        .today-badge {
+            display: inline-block;
+            background: #009688;
+            color: white;
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 10px;
+            margin-left: 6px;
+            font-weight: 600;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #aaa;
+            padding: 24px 16px;
+            font-size: 14px;
+        }
+
+        /* 모달 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: flex-end;
+            z-index: 1000;
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        .modal {
+            background: white;
+            border-radius: 20px 20px 0 0;
+            padding: 24px 20px;
+            padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .modal-handle {
+            width: 40px;
+            height: 4px;
+            background: #ddd;
+            border-radius: 2px;
+            margin: 0 auto 20px;
+        }
+
+        .modal h2 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .form-group { margin-bottom: 16px; }
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            background: #fafafa;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #009688;
+            background: white;
+        }
+
+        .form-group textarea {
+            min-height: 80px;
+            resize: none;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .modal-actions .btn {
+            flex: 1;
+            padding: 16px;
+            font-size: 16px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 14px 24px;
+            border-radius: 12px;
+            font-size: 14px;
+            z-index: 2000;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .toast.show { opacity: 1; }
+
+        .confirm-modal .modal {
+            border-radius: 20px;
+            margin: 20px;
+            max-width: 320px;
+        }
+
+        .confirm-modal .modal-content {
+            text-align: center;
+            padding: 10px 0 20px;
+        }
+
+        .install-banner {
+            display: none;
+            background: linear-gradient(135deg, #009688, #00796b);
+            color: white;
+            padding: 16px;
+            text-align: center;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 900;
+        }
+
+        .install-banner.show { display: block; }
+        .install-banner p { font-size: 14px; margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+    <!-- 공사 목록 페이지 -->
+    <div id="projectListPage" class="page active">
+        <div class="header">
+            <h1>🏗 공사 목록 관리</h1>
+            <button class="header-btn" onclick="showProjectModal()">+ 추가</button>
+        </div>
+        <div class="scroll-container">
+            <div class="card">
+                <div id="projectList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 일별 관리 페이지 -->
+    <div id="dailyManagePage" class="page">
+        <div class="header">
+            <div class="header-left">
+                <button class="back-btn" onclick="goBack()">←</button>
+                <h1 id="dailyHeader">공사관리</h1>
+            </div>
+        </div>
+        <div class="scroll-container">
+            <div class="card">
+                <div class="date-nav">
+                    <button class="nav-btn" onclick="changeDate(-1)">◀</button>
+                    <span class="date-text" id="currentDate"></span>
+                    <button class="nav-btn" onclick="changeDate(1)">▶</button>
+                </div>
+                <div class="info-section">
+                    <div class="info-row"><strong>공사명:</strong> <span id="infoProjectName"></span></div>
+                    <div class="info-row"><strong>공사기간:</strong> <span id="infoProjectPeriod"></span></div>
+                    <div class="weather-section">
+                        <div class="weather-label">날씨</div>
+                        <div class="weather-selector" id="weatherSelector">
+                            <button class="weather-btn active" data-weather="맑음">☀️ 맑음</button>
+                            <button class="weather-btn" data-weather="흐림">☁️ 흐림</button>
+                            <button class="weather-btn" data-weather="비">🌧 비</button>
+                            <button class="weather-btn" data-weather="눈">❄️ 눈</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 인원 투입 현황 -->
+            <div class="card">
+                <div class="card-title">
+                    <span>👷 인원 투입 현황</span>
+                    <button class="btn btn-primary btn-small" onclick="showWorkerModal()">+ 추가</button>
+                </div>
+                <div id="workerSection"></div>
+            </div>
+
+            <!-- 장비 투입 현황 -->
+            <div class="card">
+                <div class="card-title">
+                    <span>🚜 장비 투입 현황</span>
+                    <button class="btn btn-primary btn-small" onclick="showEquipmentModal()">+ 추가</button>
+                </div>
+                <div id="equipmentSection"></div>
+            </div>
+
+            <!-- 자재 사용 현황 -->
+            <div class="card">
+                <div class="card-title">
+                    <span>📦 자재 사용 현황</span>
+                    <button class="btn btn-primary btn-small" onclick="showMaterialModal()">+ 추가</button>
+                </div>
+                <div id="materialSection"></div>
+            </div>
+
+            <!-- 작업내용 -->
+            <div class="card">
+                <div class="card-title">
+                    <span>📋 작업내용</span>
+                    <button class="btn btn-primary btn-small" onclick="showWorkModal()">+ 추가</button>
+                </div>
+                <div id="workSection"></div>
+            </div>
+
+            <!-- 시공수량 -->
+            <div class="card">
+                <div class="card-title">
+                    <span>📐 시공수량</span>
+                    <button class="btn btn-primary btn-small" onclick="showQuantityModal()">+ 추가</button>
+                </div>
+                <div id="quantitySection"></div>
+            </div>
+
+            <div style="height: 20px;"></div>
+        </div>
+    </div>
+
+    <!-- 모달들 -->
+    <div class="modal-overlay" id="projectModal" onclick="closeModal('projectModal')">
+        <div class="modal" onclick="event.stopPropagation()">
+            <div class="modal-handle"></div>
+            <h2 id="projectModalTitle">공사 추가</h2>
+            <div class="form-group"><label>공사명</label><input type="text" id="projectName" placeholder="예) 포항 ○○○ 공원 조성공사"></div>
+            <div class="form-group"><label>공사 시작일</label><input type="date" id="projectStartDate"></div>
+            <div class="form-group"><label>공사 종료일</label><input type="date" id="projectEndDate"></div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeModal('projectModal')">취소</button>
+                <button class="btn btn-primary" onclick="saveProject()">저장</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="workerModal" onclick="closeModal('workerModal')">
+        <div class="modal" onclick="event.stopPropagation()">
+            <div class="modal-handle"></div>
+            <h2 id="workerModalTitle">인원 추가</h2>
+            <div class="form-group"><label>공종</label><input type="text" id="workerJobType" placeholder="예) 철근공, 형틀공"></div>
+            <div class="form-group"><label>인원(명)</label><input type="number" id="workerCount" placeholder="0" inputmode="numeric"></div>
+            <div class="form-group"><label>비고</label><input type="text" id="workerMemo" placeholder="선택사항"></div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeModal('workerModal')">취소</button>
+                <button class="btn btn-primary" onclick="saveWorker()">저장</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="equipmentModal" onclick="closeModal('equipmentModal')">
+        <div class="modal" onclick="event.stopPropagation()">
+            <div class="modal-handle"></div>
+            <h2 id="equipmentModalTitle">장비 추가</h2>
+            <div class="form-group"><label>장비명</label><input type="text" id="equipmentName" placeholder="예) 굴착기 02톤"></div>
+            <div class="form-group"><label>대수</label><input type="number" id="equipmentCount" placeholder="0" inputmode="numeric"></div>
+            <div class="form-group"><label>비고</label><input type="text" id="equipmentMemo" placeholder="선택사항"></div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeModal('equipmentModal')">취소</button>
+                <button class="btn btn-primary" onclick="saveEquipment()">저장</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="materialModal" onclick="closeModal('materialModal')">
+        <div class="modal" onclick="event.stopPropagation()">
+            <div class="modal-handle"></div>
+            <h2 id="materialModalTitle">자재 추가</h2>
+            <div class="form-group"><label>자재명</label><input type="text" id="materialName" placeholder="예) 레미콘, 철근"></div>
+            <div class="form-group"><label>수량</label><input type="number" step="0.01" id="materialQuantity" placeholder="0" inputmode="decimal"></div>
+            <div class="form-group"><label>단위</label><input type="text" id="materialUnit" placeholder="예) ㎥, 본, EA"></div>
+            <div class="form-group"><label>비고</label><input type="text" id="materialMemo" placeholder="선택사항"></div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeModal('materialModal')">취소</button>
+                <button class="btn btn-primary" onclick="saveMaterial()">저장</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="workModal" onclick="closeModal('workModal')">
+        <div class="modal" onclick="event.stopPropagation()">
+            <div class="modal-handle"></div>
+            <h2 id="workModalTitle">작업내용 추가</h2>
+            <div class="form-group"><label>작업명</label><input type="text" id="workTitle" placeholder="예) 옹벽 철근 조립"></div>
+            <div class="form-group"><label>상세 내용</label><textarea id="workDetail" placeholder="작업 상세 내용"></textarea></div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeModal('workModal')">취소</button>
+                <button class="btn btn-primary" onclick="saveWork()">저장</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="quantityModal" onclick="closeModal('quantityModal')">
+        <div class="modal" onclick="event.stopPropagation()">
+            <div class="modal-handle"></div>
+            <h2 id="quantityModalTitle">시공수량 추가</h2>
+            <div class="form-group"><label>항목명</label><input type="text" id="quantityName" placeholder="예) 콘크리트 타설"></div>
+            <div class="form-group"><label>수량</label><input type="number" step="0.01" id="quantityValue" placeholder="0" inputmode="decimal"></div>
+            <div class="form-group"><label>단위</label><input type="text" id="quantityUnit" placeholder="예) ㎥, ㎡, m"></div>
+            <div class="form-group"><label>비고</label><input type="text" id="quantityMemo" placeholder="선택사항"></div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeModal('quantityModal')">취소</button>
+                <button class="btn btn-primary" onclick="saveQuantity()">저장</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay confirm-modal" id="confirmModal">
+        <div class="modal" onclick="event.stopPropagation()">
+            <div class="modal-handle"></div>
+            <h2 id="confirmTitle">삭제 확인</h2>
+            <div class="modal-content"><p id="confirmMessage">정말 삭제하시겠습니까?</p></div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeModal('confirmModal')">취소</button>
+                <button class="btn btn-danger" onclick="confirmAction()">삭제</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="install-banner" id="installBanner">
+        <p>홈 화면에 추가하여 앱처럼 사용하세요!</p>
+        <button class="btn btn-secondary btn-small" onclick="hideInstallBanner()">닫기</button>
+        <button class="btn btn-primary btn-small" id="installBtn" onclick="installApp()">설치</button>
+    </div>
+
+    <script>
+        // ============ 데이터 저장소 ============
+        let projects = [];
+        let currentProject = null;
+        let selectedDate = new Date();
+        let editingProjectIndex = -1;
+        let editingItemKey = null; // "날짜|인덱스" 형태로 저장
+        let confirmCallback = null;
+        let deferredPrompt = null;
+
+        function loadData() {
+            const saved = localStorage.getItem('constructionProjects');
+            if (saved) {
+                projects = JSON.parse(saved);
+            } else {
+                projects = [{
+                    id: 1,
+                    name: '포항 ○○○ 공원 조성공사',
+                    startDate: '2025-06-27',
+                    endDate: '2028-07-19',
+                    dailyData: {}
+                }];
+                saveData();
+            }
+        }
+
+        function formatDate(date) {
+            const d = new Date(date);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function getDateKey(date) {
+            return formatDate(date);
+        }
+
+        function saveData() {
+            localStorage.setItem('constructionProjects', JSON.stringify(projects));
+        }
+
+        function getDailyData(project, date) {
+            const key = getDateKey(date);
+            if (!project.dailyData[key]) {
+                project.dailyData[key] = {
+                    weather: '맑음',
+                    workers: [],
+                    equipments: [],
+                    materials: [],
+                    works: [],
+                    quantities: []
+                };
+            }
+            // 기존 데이터에 quantities가 없으면 추가
+            if (!project.dailyData[key].quantities) {
+                project.dailyData[key].quantities = [];
+            }
+            return project.dailyData[key];
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        // ============ 공사 목록 관리 ============
+        function renderProjectList() {
+            const container = document.getElementById('projectList');
+            if (projects.length === 0) {
+                container.innerHTML = '<div class="empty-message">등록된 공사가 없습니다.</div>';
+                return;
+            }
+
+            container.innerHTML = projects.map((p, index) => `
+                <div class="project-item" onclick="openProject(${index})">
+                    <div class="project-info">
+                        <h3>${p.name}</h3>
+                        <p>${p.startDate} ~ ${p.endDate}</p>
+                    </div>
+                    <div class="project-actions" onclick="event.stopPropagation()">
+                        <button class="btn-icon" onclick="editProject(${index})">✏️</button>
+                        <button class="btn-icon" onclick="confirmDeleteProject(${index})">🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function showProjectModal(index = -1) {
+            editingProjectIndex = index;
+            const title = document.getElementById('projectModalTitle');
+            
+            if (index >= 0) {
+                const p = projects[index];
+                title.textContent = '공사 수정';
+                document.getElementById('projectName').value = p.name;
+                document.getElementById('projectStartDate').value = p.startDate;
+                document.getElementById('projectEndDate').value = p.endDate;
+            } else {
+                title.textContent = '공사 추가';
+                document.getElementById('projectName').value = '';
+                document.getElementById('projectStartDate').value = formatDate(new Date());
+                document.getElementById('projectEndDate').value = formatDate(new Date(Date.now() + 365*24*60*60*1000));
+            }
+            
+            document.getElementById('projectModal').classList.add('active');
+        }
+
+        function saveProject() {
+            const name = document.getElementById('projectName').value.trim();
+            const startDate = document.getElementById('projectStartDate').value;
+            const endDate = document.getElementById('projectEndDate').value;
+
+            if (!name || !startDate || !endDate) {
+                showToast('모든 항목을 입력해 주세요.');
+                return;
+            }
+
+            if (editingProjectIndex >= 0) {
+                projects[editingProjectIndex].name = name;
+                projects[editingProjectIndex].startDate = startDate;
+                projects[editingProjectIndex].endDate = endDate;
+                showToast('수정되었습니다.');
+            } else {
+                projects.push({ id: Date.now(), name, startDate, endDate, dailyData: {} });
+                showToast('추가되었습니다.');
+            }
+
+            saveData();
+            renderProjectList();
+            closeModal('projectModal');
+        }
+
+        function editProject(index) {
+            showProjectModal(index);
+        }
+
+        function confirmDeleteProject(index) {
+            showConfirmModal('공사 삭제', `"${projects[index].name}"을(를) 삭제하시겠습니까?`, () => {
+                projects.splice(index, 1);
+                saveData();
+                renderProjectList();
+                showToast('삭제되었습니다.');
+            });
+        }
+
+        function openProject(index) {
+            currentProject = projects[index];
+            selectedDate = new Date();
+            document.getElementById('projectListPage').classList.remove('active');
+            document.getElementById('dailyManagePage').classList.add('active');
+            document.getElementById('dailyHeader').textContent = currentProject.name;
+            renderDailyPage();
+        }
+
+        function goBack() {
+            document.getElementById('dailyManagePage').classList.remove('active');
+            document.getElementById('projectListPage').classList.add('active');
+            currentProject = null;
+        }
+
+        function showConfirmModal(title, message, callback) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            confirmCallback = callback;
+            document.getElementById('confirmModal').classList.add('active');
+        }
+
+        function confirmAction() {
+            if (confirmCallback) confirmCallback();
+            closeModal('confirmModal');
+        }
+
+        // ============ 일별 관리 ============
+        function changeDate(diff) {
+            selectedDate = new Date(selectedDate.getTime() + diff * 24 * 60 * 60 * 1000);
+            renderDailyPage();
+        }
+
+        function setWeather(weather) {
+            getDailyData(currentProject, selectedDate).weather = weather;
+            saveData();
+            updateWeatherUI();
+        }
+
+        function updateWeatherUI() {
+            const weather = getDailyData(currentProject, selectedDate).weather;
+            document.querySelectorAll('.weather-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.weather === weather);
+            });
+        }
+
+        document.querySelectorAll('.weather-btn').forEach(btn => {
+            btn.addEventListener('click', () => setWeather(btn.dataset.weather));
+        });
+
+        function renderDailyPage() {
+            document.getElementById('currentDate').textContent = formatDate(selectedDate);
+            document.getElementById('infoProjectName').textContent = currentProject.name;
+            document.getElementById('infoProjectPeriod').textContent = `${currentProject.startDate} ~ ${currentProject.endDate}`;
+            updateWeatherUI();
+            renderWorkers();
+            renderEquipments();
+            renderMaterials();
+            renderWorks();
+            renderQuantities();
+        }
+
+        // ============ 이름별 집계 함수 ============
+        function getYesterday() {
+            return new Date(selectedDate.getTime() - 24 * 60 * 60 * 1000);
+        }
+
+        function aggregateByName(type, nameField, valueField) {
+            const todayKey = getDateKey(selectedDate);
+            const yesterdayKey = getDateKey(getYesterday());
+            const result = {};
+
+            // 모든 날짜 데이터 순회
+            Object.keys(currentProject.dailyData).forEach(dateKey => {
+                const items = currentProject.dailyData[dateKey][type] || [];
+                items.forEach((item, idx) => {
+                    const name = item[nameField];
+                    if (!name) return;
+
+                    if (!result[name]) {
+                        result[name] = { yesterday: 0, today: 0, cumulative: 0, todayItems: [] };
+                    }
+
+                    const value = parseFloat(item[valueField]) || 0;
+
+                    if (dateKey === yesterdayKey) {
+                        result[name].yesterday += value;
+                    }
+                    if (dateKey === todayKey) {
+                        result[name].today += value;
+                        result[name].todayItems.push({ ...item, index: idx, dateKey });
+                    }
+                    if (dateKey <= todayKey) {
+                        result[name].cumulative += value;
+                    }
+                });
+            });
+
+            return result;
+        }
+
+        // ============ 인원 관리 ============
+        function renderWorkers() {
+            const aggregated = aggregateByName('workers', 'jobType', 'count');
+            const container = document.getElementById('workerSection');
+
+            if (Object.keys(aggregated).length === 0) {
+                container.innerHTML = '<div class="empty-message">등록된 인원이 없습니다.</div>';
+                return;
+            }
+
+            let totalYesterday = 0, totalToday = 0, totalCumulative = 0;
+
+            let html = `<table class="summary-table">
+                <thead><tr><th>공종</th><th>어제</th><th>오늘</th><th>누계</th><th></th></tr></thead>
+                <tbody>`;
+
+            Object.keys(aggregated).sort().forEach(name => {
+                const data = aggregated[name];
+                totalYesterday += data.yesterday;
+                totalToday += data.today;
+                totalCumulative += data.cumulative;
+
+                const hasTodayData = data.todayItems.length > 0;
+
+                html += `<tr>
+                    <td>${name}${hasTodayData ? '<span class="today-badge">오늘</span>' : ''}</td>
+                    <td>${data.yesterday}명</td>
+                    <td>${data.today}명</td>
+                    <td>${data.cumulative}명</td>
+                    <td class="actions">
+                        ${hasTodayData ? `<button class="btn-icon" onclick="editWorker('${name}')">✏️</button>
+                        <button class="btn-icon" onclick="confirmDeleteWorker('${name}')">🗑️</button>` : ''}
+                    </td>
+                </tr>`;
+            });
+
+            html += `<tr class="total-row">
+                <td>합계</td>
+                <td>${totalYesterday}명</td>
+                <td>${totalToday}명</td>
+                <td>${totalCumulative}명</td>
+                <td></td>
+            </tr></tbody></table>`;
+
+            container.innerHTML = html;
+        }
+
+        function showWorkerModal(jobType = '') {
+            const title = document.getElementById('workerModalTitle');
+            const todayData = getDailyData(currentProject, selectedDate);
+            
+            if (jobType) {
+                const worker = todayData.workers.find(w => w.jobType === jobType);
+                if (worker) {
+                    title.textContent = '인원 수정';
+                    document.getElementById('workerJobType').value = worker.jobType;
+                    document.getElementById('workerCount').value = worker.count;
+                    document.getElementById('workerMemo').value = worker.memo || '';
+                    editingItemKey = jobType;
+                }
+            } else {
+                title.textContent = '인원 추가';
+                document.getElementById('workerJobType').value = '';
+                document.getElementById('workerCount').value = '';
+                document.getElementById('workerMemo').value = '';
+                editingItemKey = null;
+            }
+            
+            document.getElementById('workerModal').classList.add('active');
+        }
+
+        function saveWorker() {
+            const jobType = document.getElementById('workerJobType').value.trim();
+            const count = parseInt(document.getElementById('workerCount').value) || 0;
+            const memo = document.getElementById('workerMemo').value.trim();
+
+            if (!jobType) {
+                showToast('공종을 입력해 주세요.');
+                return;
+            }
+
+            const todayData = getDailyData(currentProject, selectedDate);
+            
+            if (editingItemKey) {
+                const idx = todayData.workers.findIndex(w => w.jobType === editingItemKey);
+                if (idx >= 0) {
+                    todayData.workers[idx] = { jobType, count, memo };
+                }
+            } else {
+                // 같은 공종이 이미 오늘 있으면 합산
+                const existing = todayData.workers.find(w => w.jobType === jobType);
+                if (existing) {
+                    existing.count += count;
+                    if (memo) existing.memo = memo;
+                } else {
+                    todayData.workers.push({ jobType, count, memo });
+                }
+            }
+
+            saveData();
+            renderWorkers();
+            closeModal('workerModal');
+            showToast('저장되었습니다.');
+        }
+
+        function editWorker(jobType) {
+            showWorkerModal(jobType);
+        }
+
+        function confirmDeleteWorker(jobType) {
+            showConfirmModal('인원 삭제', `"${jobType}" 오늘 데이터를 삭제하시겠습니까?`, () => {
+                const todayData = getDailyData(currentProject, selectedDate);
+                todayData.workers = todayData.workers.filter(w => w.jobType !== jobType);
+                saveData();
+                renderWorkers();
+                showToast('삭제되었습니다.');
+            });
+        }
+
+        // ============ 장비 관리 ============
+        function renderEquipments() {
+            const aggregated = aggregateByName('equipments', 'name', 'count');
+            const container = document.getElementById('equipmentSection');
+
+            if (Object.keys(aggregated).length === 0) {
+                container.innerHTML = '<div class="empty-message">등록된 장비가 없습니다.</div>';
+                return;
+            }
+
+            let totalYesterday = 0, totalToday = 0, totalCumulative = 0;
+
+            let html = `<table class="summary-table">
+                <thead><tr><th>장비명</th><th>어제</th><th>오늘</th><th>누계</th><th></th></tr></thead>
+                <tbody>`;
+
+            Object.keys(aggregated).sort().forEach(name => {
+                const data = aggregated[name];
+                totalYesterday += data.yesterday;
+                totalToday += data.today;
+                totalCumulative += data.cumulative;
+
+                const hasTodayData = data.todayItems.length > 0;
+
+                html += `<tr>
+                    <td>${name}${hasTodayData ? '<span class="today-badge">오늘</span>' : ''}</td>
+                    <td>${data.yesterday}대</td>
+                    <td>${data.today}대</td>
+                    <td>${data.cumulative}대</td>
+                    <td class="actions">
+                        ${hasTodayData ? `<button class="btn-icon" onclick="editEquipment('${name}')">✏️</button>
+                        <button class="btn-icon" onclick="confirmDeleteEquipment('${name}')">🗑️</button>` : ''}
+                    </td>
+                </tr>`;
+            });
+
+            html += `<tr class="total-row">
+                <td>합계</td>
+                <td>${totalYesterday}대</td>
+                <td>${totalToday}대</td>
+                <td>${totalCumulative}대</td>
+                <td></td>
+            </tr></tbody></table>`;
+
+            container.innerHTML = html;
+        }
+
+        function showEquipmentModal(equipName = '') {
+            const title = document.getElementById('equipmentModalTitle');
+            const todayData = getDailyData(currentProject, selectedDate);
+            
+            if (equipName) {
+                const equip = todayData.equipments.find(e => e.name === equipName);
+                if (equip) {
+                    title.textContent = '장비 수정';
+                    document.getElementById('equipmentName').value = equip.name;
+                    document.getElementById('equipmentCount').value = equip.count;
+                    document.getElementById('equipmentMemo').value = equip.memo || '';
+                    editingItemKey = equipName;
+                }
+            } else {
+                title.textContent = '장비 추가';
+                document.getElementById('equipmentName').value = '';
+                document.getElementById('equipmentCount').value = '';
+                document.getElementById('equipmentMemo').value = '';
+                editingItemKey = null;
+            }
+            
+            document.getElementById('equipmentModal').classList.add('active');
+        }
+
+        function saveEquipment() {
+            const name = document.getElementById('equipmentName').value.trim();
+            const count = parseInt(document.getElementById('equipmentCount').value) || 0;
+            const memo = document.getElementById('equipmentMemo').value.trim();
+
+            if (!name) {
+                showToast('장비명을 입력해 주세요.');
+                return;
+            }
+
+            const todayData = getDailyData(currentProject, selectedDate);
+            
+            if (editingItemKey) {
+                const idx = todayData.equipments.findIndex(e => e.name === editingItemKey);
+                if (idx >= 0) {
+                    todayData.equipments[idx] = { name, count, memo };
+                }
+            } else {
+                const existing = todayData.equipments.find(e => e.name === name);
+                if (existing) {
+                    existing.count += count;
+                    if (memo) existing.memo = memo;
+                } else {
+                    todayData.equipments.push({ name, count, memo });
+                }
+            }
+
+            saveData();
+            renderEquipments();
+            closeModal('equipmentModal');
+            showToast('저장되었습니다.');
+        }
+
+        function editEquipment(name) {
+            showEquipmentModal(name);
+        }
+
+        function confirmDeleteEquipment(name) {
+            showConfirmModal('장비 삭제', `"${name}" 오늘 데이터를 삭제하시겠습니까?`, () => {
+                const todayData = getDailyData(currentProject, selectedDate);
+                todayData.equipments = todayData.equipments.filter(e => e.name !== name);
+                saveData();
+                renderEquipments();
+                showToast('삭제되었습니다.');
+            });
+        }
+
+        // ============ 자재 관리 ============
+        function renderMaterials() {
+            const aggregated = aggregateByName('materials', 'name', 'quantity');
+            const container = document.getElementById('materialSection');
+
+            if (Object.keys(aggregated).length === 0) {
+                container.innerHTML = '<div class="empty-message">등록된 자재가 없습니다.</div>';
+                return;
+            }
+
+            let totalYesterday = 0, totalToday = 0, totalCumulative = 0;
+
+            let html = `<table class="summary-table">
+                <thead><tr><th>자재명</th><th>어제</th><th>오늘</th><th>누계</th><th></th></tr></thead>
+                <tbody>`;
+
+            Object.keys(aggregated).sort().forEach(name => {
+                const data = aggregated[name];
+                totalYesterday += data.yesterday;
+                totalToday += data.today;
+                totalCumulative += data.cumulative;
+
+                // 단위 가져오기
+                let unit = '';
+                if (data.todayItems.length > 0) {
+                    unit = data.todayItems[0].unit || '';
+                } else {
+                    // 다른 날짜에서 단위 찾기
+                    Object.keys(currentProject.dailyData).forEach(dateKey => {
+                        const items = currentProject.dailyData[dateKey].materials || [];
+                        const found = items.find(m => m.name === name);
+                        if (found && found.unit) unit = found.unit;
+                    });
+                }
+
+                const hasTodayData = data.todayItems.length > 0;
+
+                html += `<tr>
+                    <td>${name}${unit ? ` (${unit})` : ''}${hasTodayData ? '<span class="today-badge">오늘</span>' : ''}</td>
+                    <td>${data.yesterday.toFixed(1)}</td>
+                    <td>${data.today.toFixed(1)}</td>
+                    <td>${data.cumulative.toFixed(1)}</td>
+                    <td class="actions">
+                        ${hasTodayData ? `<button class="btn-icon" onclick="editMaterial('${name}')">✏️</button>
+                        <button class="btn-icon" onclick="confirmDeleteMaterial('${name}')">🗑️</button>` : ''}
+                    </td>
+                </tr>`;
+            });
+
+            html += `<tr class="total-row">
+                <td>합계</td>
+                <td>${totalYesterday.toFixed(1)}</td>
+                <td>${totalToday.toFixed(1)}</td>
+                <td>${totalCumulative.toFixed(1)}</td>
+                <td></td>
+            </tr></tbody></table>`;
+
+            container.innerHTML = html;
+        }
+
+        function showMaterialModal(matName = '') {
+            const title = document.getElementById('materialModalTitle');
+            const todayData = getDailyData(currentProject, selectedDate);
+            
+            if (matName) {
+                const mat = todayData.materials.find(m => m.name === matName);
+                if (mat) {
+                    title.textContent = '자재 수정';
+                    document.getElementById('materialName').value = mat.name;
+                    document.getElementById('materialQuantity').value = mat.quantity;
+                    document.getElementById('materialUnit').value = mat.unit || '';
+                    document.getElementById('materialMemo').value = mat.memo || '';
+                    editingItemKey = matName;
+                }
+            } else {
+                title.textContent = '자재 추가';
+                document.getElementById('materialName').value = '';
+                document.getElementById('materialQuantity').value = '';
+                document.getElementById('materialUnit').value = '';
+                document.getElementById('materialMemo').value = '';
+                editingItemKey = null;
+            }
+            
+            document.getElementById('materialModal').classList.add('active');
+        }
+
+        function saveMaterial() {
+            const name = document.getElementById('materialName').value.trim();
+            const quantity = parseFloat(document.getElementById('materialQuantity').value) || 0;
+            const unit = document.getElementById('materialUnit').value.trim();
+            const memo = document.getElementById('materialMemo').value.trim();
+
+            if (!name) {
+                showToast('자재명을 입력해 주세요.');
+                return;
+            }
+
+            const todayData = getDailyData(currentProject, selectedDate);
+            
+            if (editingItemKey) {
+                const idx = todayData.materials.findIndex(m => m.name === editingItemKey);
+                if (idx >= 0) {
+                    todayData.materials[idx] = { name, quantity, unit, memo };
+                }
+            } else {
+                const existing = todayData.materials.find(m => m.name === name);
+                if (existing) {
+                    existing.quantity += quantity;
+                    if (unit) existing.unit = unit;
+                    if (memo) existing.memo = memo;
+                } else {
+                    todayData.materials.push({ name, quantity, unit, memo });
+                }
+            }
+
+            saveData();
+            renderMaterials();
+            closeModal('materialModal');
+            showToast('저장되었습니다.');
+        }
+
+        function editMaterial(name) {
+            showMaterialModal(name);
+        }
+
+        function confirmDeleteMaterial(name) {
+            showConfirmModal('자재 삭제', `"${name}" 오늘 데이터를 삭제하시겠습니까?`, () => {
+                const todayData = getDailyData(currentProject, selectedDate);
+                todayData.materials = todayData.materials.filter(m => m.name !== name);
+                saveData();
+                renderMaterials();
+                showToast('삭제되었습니다.');
+            });
+        }
+
+        // ============ 작업내용 관리 ============
+        function renderWorks() {
+            const todayKey = getDateKey(selectedDate);
+            const yesterdayKey = getDateKey(getYesterday());
+            const container = document.getElementById('workSection');
+            
+            // 작업내용 집계 (작업명 기준)
+            const result = {};
+            Object.keys(currentProject.dailyData).forEach(dateKey => {
+                const items = currentProject.dailyData[dateKey].works || [];
+                items.forEach((item, idx) => {
+                    const name = item.title;
+                    if (!name) return;
+
+                    if (!result[name]) {
+                        result[name] = { yesterday: 0, today: 0, cumulative: 0, todayItems: [], detail: '' };
+                    }
+
+                    if (dateKey === yesterdayKey) result[name].yesterday++;
+                    if (dateKey === todayKey) {
+                        result[name].today++;
+                        result[name].todayItems.push({ ...item, index: idx });
+                        if (item.detail) result[name].detail = item.detail;
+                    }
+                    if (dateKey <= todayKey) result[name].cumulative++;
+                });
+            });
+
+            if (Object.keys(result).length === 0) {
+                container.innerHTML = '<div class="empty-message">등록된 작업이 없습니다.</div>';
+                return;
+            }
+
+            let html = `<table class="summary-table">
+                <thead><tr><th>작업명</th><th>어제</th><th>오늘</th><th>누계</th><th></th></tr></thead>
+                <tbody>`;
+
+            Object.keys(result).sort().forEach(name => {
+                const data = result[name];
+                const hasTodayData = data.todayItems.length > 0;
+
+                html += `<tr>
+                    <td>${name}${hasTodayData ? '<span class="today-badge">오늘</span>' : ''}${data.detail ? `<br><small style="color:#888">${data.detail}</small>` : ''}</td>
+                    <td>${data.yesterday}건</td>
+                    <td>${data.today}건</td>
+                    <td>${data.cumulative}건</td>
+                    <td class="actions">
+                        ${hasTodayData ? `<button class="btn-icon" onclick="editWork('${name}')">✏️</button>
+                        <button class="btn-icon" onclick="confirmDeleteWork('${name}')">🗑️</button>` : ''}
+                    </td>
+                </tr>`;
+            });
+
+            html += `</tbody></table>`;
+            container.innerHTML = html;
+        }
+
+        function showWorkModal(workTitle = '') {
+            const title = document.getElementById('workModalTitle');
+            const todayData = getDailyData(currentProject, selectedDate);
+            
+            if (workTitle) {
+                const work = todayData.works.find(w => w.title === workTitle);
+                if (work) {
+                    title.textContent = '작업내용 수정';
+                    document.getElementById('workTitle').value = work.title;
+                    document.getElementById('workDetail').value = work.detail || '';
+                    editingItemKey = workTitle;
+                }
+            } else {
+                title.textContent = '작업내용 추가';
+                document.getElementById('workTitle').value = '';
+                document.getElementById('workDetail').value = '';
+                editingItemKey = null;
+            }
+            
+            document.getElementById('workModal').classList.add('active');
+        }
+
+        function saveWork() {
+            const title = document.getElementById('workTitle').value.trim();
+            const detail = document.getElementById('workDetail').value.trim();
+
+            if (!title) {
+                showToast('작업명을 입력해 주세요.');
+                return;
+            }
+
+            const todayData = getDailyData(currentProject, selectedDate);
+            
+            if (editingItemKey) {
+                const idx = todayData.works.findIndex(w => w.title === editingItemKey);
+                if (idx >= 0) {
+                    todayData.works[idx] = { title, detail };
+                }
+            } else {
+                todayData.works.push({ title, detail });
+            }
+
+            saveData();
+            renderWorks();
+            closeModal('workModal');
+            showToast('저장되었습니다.');
+        }
+
+        function editWork(title) {
+            showWorkModal(title);
+        }
+
+        function confirmDeleteWork(title) {
+            showConfirmModal('작업 삭제', `"${title}" 오늘 데이터를 삭제하시겠습니까?`, () => {
+                const todayData = getDailyData(currentProject, selectedDate);
+                todayData.works = todayData.works.filter(w => w.title !== title);
+                saveData();
+                renderWorks();
+                showToast('삭제되었습니다.');
+            });
+        }
+
+        // ============ 시공수량 관리 ============
+        function renderQuantities() {
+            const aggregated = aggregateByName('quantities', 'name', 'value');
+            const container = document.getElementById('quantitySection');
+
+            if (Object.keys(aggregated).length === 0) {
+                container.innerHTML = '<div class="empty-message">등록된 시공수량이 없습니다.</div>';
+                return;
+            }
+
+            let html = `<table class="summary-table">
+                <thead><tr><th>항목명</th><th>어제</th><th>오늘</th><th>누계</th><th></th></tr></thead>
+                <tbody>`;
+
+            Object.keys(aggregated).sort().forEach(name => {
+                const data = aggregated[name];
+
+                // 단위 가져오기
+                let unit = '';
+                if (data.todayItems.length > 0) {
+                    unit = data.todayItems[0].unit || '';
+                } else {
+                    Object.keys(currentProject.dailyData).forEach(dateKey => {
+                        const items = currentProject.dailyData[dateKey].quantities || [];
+                        const found = items.find(q => q.name === name);
+                        if (found && found.unit) unit = found.unit;
+                    });
+                }
+
+                const hasTodayData = data.todayItems.length > 0;
+
+                html += `<tr>
+                    <td>${name}${unit ? ` (${unit})` : ''}${hasTodayData ? '<span class="today-badge">오늘</span>' : ''}</td>
+                    <td>${data.yesterday.toFixed(1)}</td>
+                    <td>${data.today.toFixed(1)}</td>
+                    <td>${data.cumulative.toFixed(1)}</td>
+                    <td class="actions">
+                        ${hasTodayData ? `<button class="btn-icon" onclick="editQuantity('${name}')">✏️</button>
+                        <button class="btn-icon" onclick="confirmDeleteQuantity('${name}')">🗑️</button>` : ''}
+                    </td>
+                </tr>`;
+            });
+
+            html += `</tbody></table>`;
+            container.innerHTML = html;
+        }
+
+        function showQuantityModal(qtyName = '') {
+            const title = document.getElementById('quantityModalTitle');
+            const todayData = getDailyData(currentProject, selectedDate);
+            
+            if (qtyName) {
+                const qty = todayData.quantities.find(q => q.name === qtyName);
+                if (qty) {
+                    title.textContent = '시공수량 수정';
+                    document.getElementById('quantityName').value = qty.name;
+                    document.getElementById('quantityValue').value = qty.value;
+                    document.getElementById('quantityUnit').value = qty.unit || '';
+                    document.getElementById('quantityMemo').value = qty.memo || '';
+                    editingItemKey = qtyName;
+                }
+            } else {
+                title.textContent = '시공수량 추가';
+                document.getElementById('quantityName').value = '';
+                document.getElementById('quantityValue').value = '';
+                document.getElementById('quantityUnit').value = '';
+                document.getElementById('quantityMemo').value = '';
+                editingItemKey = null;
+            }
+            
+            document.getElementById('quantityModal').classList.add('active');
+        }
+
+        function saveQuantity() {
+            const name = document.getElementById('quantityName').value.trim();
+            const value = parseFloat(document.getElementById('quantityValue').value) || 0;
+            const unit = document.getElementById('quantityUnit').value.trim();
+            const memo = document.getElementById('quantityMemo').value.trim();
+
+            if (!name) {
+                showToast('항목명을 입력해 주세요.');
+                return;
+            }
+
+            const todayData = getDailyData(currentProject, selectedDate);
+            
+            if (editingItemKey) {
+                const idx = todayData.quantities.findIndex(q => q.name === editingItemKey);
+                if (idx >= 0) {
+                    todayData.quantities[idx] = { name, value, unit, memo };
+                }
+            } else {
+                const existing = todayData.quantities.find(q => q.name === name);
+                if (existing) {
+                    existing.value += value;
+                    if (unit) existing.unit = unit;
+                    if (memo) existing.memo = memo;
+                } else {
+                    todayData.quantities.push({ name, value, unit, memo });
+                }
+            }
+
+            saveData();
+            renderQuantities();
+            closeModal('quantityModal');
+            showToast('저장되었습니다.');
+        }
+
+        function editQuantity(name) {
+            showQuantityModal(name);
+        }
+
+        function confirmDeleteQuantity(name) {
+            showConfirmModal('시공수량 삭제', `"${name}" 오늘 데이터를 삭제하시겠습니까?`, () => {
+                const todayData = getDailyData(currentProject, selectedDate);
+                todayData.quantities = todayData.quantities.filter(q => q.name !== name);
+                saveData();
+                renderQuantities();
+                showToast('삭제되었습니다.');
+            });
+        }
+
+        // ============ PWA 설치 ============
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            if (!localStorage.getItem('installBannerDismissed')) {
+                document.getElementById('installBanner').classList.add('show');
+            }
+        });
+
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then(() => {
+                    deferredPrompt = null;
+                    hideInstallBanner();
+                });
+            }
+        }
+
+        function hideInstallBanner() {
+            document.getElementById('installBanner').classList.remove('show');
+            localStorage.setItem('installBannerDismissed', 'true');
+        }
+
+        // iOS 감지
+        function checkiOS() {
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+            const isStandalone = window.navigator.standalone;
+            if (isIOS && !isStandalone && !localStorage.getItem('installBannerDismissed')) {
+                const banner = document.getElementById('installBanner');
+                banner.querySelector('p').innerHTML = 'Safari에서 <b>공유 → 홈 화면에 추가</b>를 눌러주세요';
+                document.getElementById('installBtn').style.display = 'none';
+                banner.classList.add('show');
+            }
+        }
+
+        // 초기화
+        loadData();
+        renderProjectList();
+        checkiOS();
+
+        // Service Worker 등록
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js')
+                .then(() => console.log('Service Worker 등록 완료'))
+                .catch(err => console.log('Service Worker 등록 실패:', err));
+        }
+    </script>
+</body>
+</html>
